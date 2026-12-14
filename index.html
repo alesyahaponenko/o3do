@@ -2,30 +2,414 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>O3DO — 3D configurators for manufacturers</title>
-<meta name="description" content="3D product configurators for manufacturers. Doors first. Site coming soon.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231F6BFF'/%3E%3C/svg%3E">
+<meta name="description" content="3D product configurators for manufacturers. Doors first. Write to sales@o3do.com.">
+<meta name="theme-color" content="#05070B">
+<meta property="og:title" content="O3DO — Win the screen. Or lose the buyer.">
+<meta property="og:description" content="3D configurators for manufacturers. Doors first.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 83 95'%3E%3Cpath fill='%230579fe' d='M40.34 0.69 L77.09 21.91 L55.61 34.31 L40.34 25.49 Z'/%3E%3Cpath fill='%230050e9' d='M78.29 23.99 L78.29 66.41 L56.81 54.01 L56.81 36.39 Z'/%3E%3Cpath fill='%230071fd' d='M77.09 68.49 L40.34 89.71 L40.34 64.91 L55.61 56.09 Z'/%3E%3Cpath fill='%230053e9' d='M37.94 89.71 L1.20 68.49 L22.68 56.09 L37.94 64.91 Z'/%3E%3Cpath fill='%230089fb' d='M0 66.41 L0 23.99 L21.48 36.39 L21.48 54.01 Z'/%3E%3Cpath fill='%2338a3fc' d='M1.20 21.91 L37.94 0.69 L37.94 25.49 L22.68 34.31 Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-  :root{--ink:#111;--mute:#666;--accent:#1F6BFF;--bg:#fafaf8}
-  *{box-sizing:border-box;margin:0}
-  body{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);
-    font:400 18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  main{max-width:720px}
-  .logo{font-weight:700;letter-spacing:.04em;font-size:20px}
-  .logo b{color:var(--accent)}
-  h1{margin:48px 0 16px;font-size:clamp(36px,7vw,64px);line-height:1.05;letter-spacing:-.02em}
-  p{color:var(--mute)}
-  .soon{display:inline-block;margin-top:32px;padding:6px 12px;border:1.5px solid var(--accent);border-radius:999px;
-    color:var(--accent);font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  :root{
+    --bg:#05070B;--ink:#EEF2F8;--soft:#B6BFCE;--mut:#7D879A;
+    --accent:#0475FE;--accent-2:#6FAEFF;--line:rgba(111,174,255,.32);
+    --f:"Geologica",system-ui,sans-serif;
+    --m:"JetBrains Mono",ui-monospace,Consolas,monospace;
+    --pad:clamp(20px,4.5vw,60px);
+    --ease:cubic-bezier(.2,.7,.2,1);
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg)}
+  body{margin:0;min-height:100svh;color:var(--ink);font:300 17px/1.55 var(--f);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+  /* the 3D scene sits behind everything; the veil keeps the text readable over it */
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.8s ease}
+  #scene.on{opacity:1}
+  .veil{position:fixed;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(5,7,11,.75) 0,rgba(5,7,11,0) 110px,rgba(5,7,11,0) calc(100% - 120px),rgba(5,7,11,.85) 100%),
+      linear-gradient(90deg,rgba(5,7,11,.94) 0%,rgba(5,7,11,.72) 34%,rgba(5,7,11,0) 60%)}
+  .no-gl body{background:radial-gradient(60% 70% at 74% 46%,rgba(4,117,254,.28),transparent 70%),var(--bg)}
+  .no-gl #scene{display:none}
+
+  .page{position:relative;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;gap:40px;padding:var(--pad)}
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .logo{display:block;color:var(--ink);border-radius:6px}
+  .logo svg{display:block;height:28px;width:auto;overflow:visible}
+  .logo .seg{fill:var(--c)}
+  .logo .td{fill:var(--accent)}
+  .logo:hover .seg,.logo:focus-visible .seg{animation:seg 1.2s var(--ease) calc(var(--i) * .2s) infinite}
+  @keyframes seg{0%,50%,100%{opacity:1}20%{opacity:.15}}
+  .status{display:flex;align-items:center;gap:10px;font:500 11px/1 var(--m);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+  .status i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(4,117,254,.18),0 0 14px var(--accent)}
+
+  main{align-self:center;max-width:820px}
+  .kicker{margin:0 0 30px;font:500 12px/1.5 var(--m);letter-spacing:.16em;text-transform:uppercase;color:var(--accent-2)}
+  .kicker b{font-weight:500;color:var(--ink)}
+  h1{margin:0;font-weight:650;font-size:clamp(40px,6vw,100px);line-height:.95;letter-spacing:-.04em;text-wrap:balance}
+  h1 span{display:block}
+  @media (min-width:700px){h1 span{white-space:nowrap}}
+  h1 span+span{font-weight:300;color:var(--soft);letter-spacing:-.035em}
+  .lede{margin:30px 0 0;max-width:34ch;font-size:clamp(17px,1.35vw,19px);color:var(--soft)}
+
+  .mail{display:inline-flex;align-items:center;gap:22px;margin-top:46px;padding:18px 22px 18px 24px;
+    border:1px solid var(--line);border-radius:14px;background:rgba(9,13,21,.55);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    color:var(--ink);text-decoration:none;transition:border-color .35s var(--ease),background-color .35s var(--ease)}
+  .mail small{display:block;margin-bottom:8px;font:500 11px/1 var(--m);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+  .mail strong{display:block;font-weight:500;font-size:clamp(21px,2vw,27px);letter-spacing:-.015em;line-height:1.1}
+  .mail svg{flex:none;width:22px;height:22px;color:var(--accent-2);transition:transform .35s var(--ease)}
+  .mail:hover{border-color:var(--accent);background-color:rgba(4,117,254,.14)}
+  .mail:hover svg{transform:translate(3px,-3px)}
+  a:focus-visible{outline:2px solid var(--accent-2);outline-offset:5px}
+
+  footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;font:500 11px/1.5 var(--m);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+
+  .rise{animation:rise 1s var(--ease) both;animation-delay:var(--d,0s)}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}}
+
+  /* portrait screens: the door stands in the top half, text sits under it */
+  @media (max-aspect-ratio:1/1){
+    .veil{background:linear-gradient(0deg,rgba(5,7,11,.97) 0%,rgba(5,7,11,.86) 40%,rgba(5,7,11,0) 66%)}
+    main{align-self:end}
+    .mail{margin-top:34px}
+  }
+  @media (max-width:420px){
+    .status span{display:none}
+    .mail{gap:16px;padding:16px 18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .rise,.logo:hover .seg,.logo:focus-visible .seg{animation:none}
+    #scene{transition:none}
+  }
 </style>
 </head>
 <body>
-<main>
-  <div class="logo">O<b>3D</b>O</div>
-  <h1>Win the screen.<br>Or lose the buyer.</h1>
-  <p>3D configurators for manufacturers. Doors first.</p>
-  <span class="soon">Site coming soon</span>
-</main>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<div class="page">
+  <header class="rise">
+    <a class="logo" href="/" aria-label="O3DO home">
+      <svg viewBox="0 0 363.04 90.4" fill="currentColor" fill-rule="evenodd" role="img" aria-label="O3DO">
+        <path class="seg" style="--i:0;--c:#0579fe" d="M40.34 0.69 L77.09 21.91 L55.61 34.31 L40.34 25.49 Z"/>
+        <path class="seg" style="--i:1;--c:#0050e9" d="M78.29 23.99 L78.29 66.41 L56.81 54.01 L56.81 36.39 Z"/>
+        <path class="seg" style="--i:2;--c:#0071fd" d="M77.09 68.49 L40.34 89.71 L40.34 64.91 L55.61 56.09 Z"/>
+        <path class="seg" style="--i:3;--c:#0053e9" d="M37.94 89.71 L1.20 68.49 L22.68 56.09 L37.94 64.91 Z"/>
+        <path class="seg" style="--i:4;--c:#0089fb" d="M-0.00 66.41 L0.00 23.99 L21.48 36.39 L21.48 54.01 Z"/>
+        <path class="seg" style="--i:5;--c:#38a3fc" d="M1.20 21.91 L37.94 0.69 L37.94 25.49 L22.68 34.31 Z"/>
+        <path d="M125.04 22.20 L150.54 22.20 A18.00 18.00 0 0 1 168.54 40.20 L168.54 50.20 A18.00 18.00 0 0 1 150.54 68.20 L125.04 68.20 A18.00 18.00 0 0 1 107.04 50.20 L107.04 40.20 A18.00 18.00 0 0 1 125.04 22.20 Z M123.64 32.20 L151.94 32.20 A6.00 6.00 0 0 1 157.94 38.20 L157.94 52.20 A6.00 6.00 0 0 1 151.94 58.20 L123.64 58.20 A6.00 6.00 0 0 1 117.64 52.20 L117.64 38.20 A6.00 6.00 0 0 1 123.64 32.20 Z"/>
+        <path class="td" d="M175.04 22.20 L212.54 22.20 A15.00 15.00 0 0 1 227.54 37.20 L227.54 37.20 A8.00 8.00 0 0 1 219.54 45.20 A8.00 8.00 0 0 1 227.54 53.20 L227.54 53.20 A15.00 15.00 0 0 1 212.54 68.20 L175.04 68.20 L175.04 58.20 L210.94 58.20 A6.00 6.00 0 0 0 216.94 52.20 L216.94 49.70 L188.54 49.70 L188.54 40.70 L216.94 40.70 L216.94 38.20 A6.00 6.00 0 0 0 210.94 32.20 L175.04 32.20 Z M237.04 22.20 L276.54 22.20 A18.00 18.00 0 0 1 294.54 40.20 L294.54 50.20 A18.00 18.00 0 0 1 276.54 68.20 L237.04 68.20 L237.04 22.20 Z M247.64 32.20 L277.94 32.20 A6.00 6.00 0 0 1 283.94 38.20 L283.94 52.20 A6.00 6.00 0 0 1 277.94 58.20 L247.64 58.20 L247.64 32.20 Z"/>
+        <path d="M319.54 22.20 L345.04 22.20 A18.00 18.00 0 0 1 363.04 40.20 L363.04 50.20 A18.00 18.00 0 0 1 345.04 68.20 L319.54 68.20 A18.00 18.00 0 0 1 301.54 50.20 L301.54 40.20 A18.00 18.00 0 0 1 319.54 22.20 Z M318.14 32.20 L346.44 32.20 A6.00 6.00 0 0 1 352.44 38.20 L352.44 52.20 A6.00 6.00 0 0 1 346.44 58.20 L318.14 58.20 A6.00 6.00 0 0 1 312.14 52.20 L312.14 38.20 A6.00 6.00 0 0 1 318.14 32.20 Z"/>
+      </svg>
+    </a>
+    <span class="status"><i></i><span>Site in progress</span></span>
+  </header>
+
+  <main>
+    <p class="kicker rise" style="--d:.15s">3D configurators for manufacturers · <b>Doors first</b></p>
+    <h1 class="rise" style="--d:.3s"><span>Win the screen.</span><span>Or lose the buyer.</span></h1>
+    <p class="lede rise" style="--d:.45s">If buyers can’t turn it, open it and price it on screen, they buy elsewhere. We build the screen where they can.</p>
+    <a class="mail rise" style="--d:.6s" href="mailto:sales@o3do.com">
+      <span><small>Talk to us</small><strong>sales@o3do.com</strong></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+    </a>
+  </main>
+
+  <footer class="rise" style="--d:.75s">
+    <span>© 2026 O3DO</span>
+    <span>Full site coming soon</span>
+  </footer>
+</div>
+
+<script id="fs" type="x-shader/x-fragment">
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec2 uMouse;
+uniform vec2 uShift;
+uniform float uFocal;
+
+// A door in a dark wall, swinging open towards us; a bright room behind it throws light through the gap.
+const vec3 LP = vec3(0.1, 1.25, -1.8);       // light inside the room behind the wall
+const vec3 LCOL = vec3(0.86, 0.93, 1.0);
+const vec3 BLUE = vec3(0.04, 0.40, 1.0);
+const vec3 HINGE = vec3(-0.49, 0.0, 0.042);
+const vec3 LEAF_C = vec3(0.485, 1.05, -0.022); // door leaf box in its own (hinge) space
+const vec3 LEAF_H = vec3(0.48, 1.04, 0.022);
+float ang;                                     // door angle, set once per frame
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float sdBox(vec3 p, vec3 b){ vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
+float sdBox2(vec2 p, vec2 b){ vec2 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+float sdCap(vec3 p, vec3 a, vec3 b, float r){ vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h) - r; }
+
+vec3 leafDir(vec3 v){ float c = cos(ang), s = sin(ang); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }
+vec3 toLeaf(vec3 p){ return leafDir(p - HINGE); }
+
+float sdLeaf(vec3 p){ return sdBox(toLeaf(p) - LEAF_C, LEAF_H) - 0.002; }
+// Two moulded panels, drawn in shading rather than geometry so thin lines stay clean at low resolution.
+float panelLines(vec3 p, float px){
+  vec3 q = toLeaf(p);
+  if (q.z < -0.004) return 0.0;
+  float d = min(abs(sdBox2(q.xy - vec2(0.485, 1.48), vec2(0.30, 0.44))),
+                abs(sdBox2(q.xy - vec2(0.485, 0.55), vec2(0.30, 0.33))));
+  return smoothstep(0.009 + px, 0.009 - px, d);
+}
+float sdHandle(vec3 p){
+  vec3 q = toLeaf(p);
+  return min(sdCap(q, vec3(0.86, 1.0, 0.0), vec3(0.86, 1.0, 0.05), 0.011),
+             sdCap(q, vec3(0.86, 1.0, 0.05), vec3(0.70, 1.0, 0.056), 0.012));
+}
+float sdWall(vec3 p){
+  return max(abs(p.z + 0.075) - 0.075, -sdBox(p - vec3(0.0, 1.05, -0.075), vec3(0.5, 1.05, 0.3)));
+}
+float sdCasing(vec3 p){
+  float o = sdBox(p - vec3(0.0, 1.12, 0.02), vec3(0.6, 1.12, 0.02));
+  float i = sdBox(p - vec3(0.0, 1.05, 0.02), vec3(0.5, 1.05, 0.1));
+  return max(o, -i) - 0.003;
+}
+
+vec2 map(vec3 p){
+  vec2 r = vec2(max(p.y, -p.z - 0.15), 1.0);          // floor ends at the back of the wall
+  float d = sdWall(p);   if (d < r.x) r = vec2(d, 2.0);
+  d = sdCasing(p);       if (d < r.x) r = vec2(d, 3.0);
+  d = sdLeaf(p);         if (d < r.x) r = vec2(d, 4.0);
+  d = sdHandle(p);       if (d < r.x) r = vec2(d, 5.0);
+  return r;
+}
+
+vec2 march(vec3 ro, vec3 rd){
+  float t = 0.0;
+  for (int i = 0; i < 110; i++){
+    vec2 h = map(ro + rd * t);
+    if (h.x < 0.0004 * t + 0.0002) return vec2(t, h.y);
+    t += h.x * 0.9;
+    if (t > 30.0) break;
+  }
+  return vec2(t, -1.0);
+}
+
+vec3 normalAt(vec3 p){
+  const vec2 e = vec2(1.0, -1.0) * 0.0007;
+  return normalize(e.xyy * map(p + e.xyy).x + e.yyx * map(p + e.yyx).x +
+                   e.yxy * map(p + e.yxy).x + e.xxx * map(p + e.xxx).x);
+}
+
+float ao(vec3 p, vec3 n){
+  float o = 0.0, s = 1.0;
+  for (int i = 1; i <= 4; i++){ float h = 0.03 * float(i * i); o += (h - map(p + n * h).x) * s; s *= 0.6; }
+  return clamp(1.0 - 1.6 * o, 0.0, 1.0);
+}
+
+// How much of the light gets through the doorway to P (wall only), with a soft edge
+// as wide as the light's disc seen from P where it crosses the wall.
+float doorwayVis(vec3 P, vec3 Q, float radius){
+  if (P.z < -0.15) return 1.0;
+  vec3 d = Q - P;
+  float s = (-0.075 - P.z) / d.z;
+  vec3 X = P + d * s;
+  float w = radius * s + 0.003;
+  return smoothstep(0.5 + w, 0.5 - w, abs(X.x)) * smoothstep(2.1 + w, 2.1 - w, X.y) * smoothstep(-w, w, X.y);
+}
+
+// 1 if the segment P->Q crosses the door leaf.
+float leafHit(vec3 P, vec3 Q){
+  vec3 o = toLeaf(P) - LEAF_C;
+  vec3 inv = 1.0 / leafDir(Q - P);
+  vec3 a = (-LEAF_H - o) * inv, b = (LEAF_H - o) * inv;
+  vec3 mn = min(a, b), mx = max(a, b);
+  float tn = max(max(mn.x, mn.y), mn.z), tf = min(min(mx.x, mx.y), mx.z);
+  return (tn < tf && tf > 0.0 && tn < 1.0) ? 1.0 : 0.0;
+}
+
+float leafShadow(vec3 P){
+  vec3 rd = LP - P; float L = length(rd); rd /= L;
+  float res = 1.0, t = 0.01;
+  for (int i = 0; i < 28; i++){
+    float h = min(sdLeaf(P + rd * t), sdHandle(P + rd * t));
+    res = min(res, 9.0 * h / t);
+    t += clamp(h, 0.01, 0.25);
+    if (res < 0.001 || t > L) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+// What you see through the doorway: a white-hot room fading to brand blue at the edges.
+vec3 room(vec3 ro, vec3 rd){
+  vec3 X = ro + rd * ((-0.075 - ro.z) / rd.z);
+  vec2 q = X.xy - vec2(0.1, 1.15);
+  return LCOL * (0.2 + 2.6 * exp(-dot(q, q) * 2.2)) + BLUE * 0.7;
+}
+
+vec3 shade(vec3 ro, vec3 rd, vec3 p, vec3 n, float m, float px){
+  vec3 alb = vec3(0.04, 0.045, 0.055);                 // floor: dark polished concrete
+  if (m > 1.5) alb = vec3(0.05, 0.056, 0.07);          // wall
+  if (m > 2.5) alb = vec3(0.09, 0.1, 0.12);            // casing
+  if (m > 3.5) alb = vec3(0.13, 0.145, 0.18) * (1.0 - 0.7 * panelLines(p, px));   // leaf
+  if (m > 4.5) alb = vec3(0.55);                       // handle
+
+  vec3 l = LP - p; float d2 = dot(l, l); l *= inversesqrt(d2);
+  float ndl = max(dot(n, l), 0.0);
+  float sh = ndl > 0.0 ? doorwayVis(p, LP, 0.3) * leafShadow(p + n * 0.004) : 0.0;
+  vec3 h = normalize(l - rd);
+  float gloss = m > 4.5 ? 90.0 : (m < 1.5 ? 30.0 : 14.0);
+  float ks = m > 4.5 ? 2.5 : (m < 1.5 ? 0.5 : 0.12);
+  float spec = pow(max(dot(n, h), 0.0), gloss) * ks;
+  vec3 col = LCOL * (7.0 / (1.0 + d2)) * sh * ndl * (alb + spec);
+
+  float occ = ao(p, n);
+  vec3 k = normalize(vec3(-0.5, 0.8, 0.6));
+  col += alb * vec3(0.55, 0.65, 0.85) * 0.3 * max(dot(n, k), 0.0) * occ;      // cool key from the front
+  col += alb * vec3(0.06, 0.09, 0.17) * (0.5 + 0.5 * n.y) * occ;              // ambient
+  // light bouncing off the bright patch on the floor
+  vec3 b = vec3(0.35, 0.0, 1.1) - p;
+  col += alb * LCOL * 0.5 * max(dot(n, normalize(b)), 0.0) / (1.0 + 2.0 * dot(b, b)) * occ;
+
+  if (m < 1.5 || m > 4.5){
+    // the floor and the handle reflect the glowing doorway
+    vec3 r = reflect(rd, n);
+    if (r.z < 0.0){
+      float s = (-0.075 - p.z) / r.z;
+      float v = doorwayVis(p, p + r * (s * 2.0), m < 1.5 ? 0.05 : 0.0);
+      v *= 1.0 - leafHit(p, p + r * (s + 0.3));
+      float fr = 0.04 + 0.96 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0);
+      col += v * room(p, r) * (m < 1.5 ? fr * 0.55 : 0.35);
+    }
+  }
+  return col;
+}
+
+// Light hanging in the air: sample along the ray, count where the light reaches.
+vec3 haze(vec3 ro, vec3 rd, float tEnd, float dith){
+  const int N = 26;
+  float dt = min(tEnd, 12.0) / float(N);
+  float acc = 0.0;
+  for (int i = 0; i < N; i++){
+    vec3 P = ro + rd * ((float(i) + dith) * dt);
+    if (P.z < -0.15) continue;
+    vec3 dl = LP - P;
+    acc += doorwayVis(P, LP, 0.3) * (1.0 - leafHit(P, LP)) / (1.0 + dot(dl, dl) * 1.4);
+  }
+  return mix(LCOL, BLUE, 0.5) * acc * dt * 0.3;
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y - uShift;
+  float t = uTime;
+  ang = smoothstep(0.4, 5.0, t) * 0.72 + 0.16 * sin(t * 0.23 - 0.6) * smoothstep(4.0, 10.0, t);
+
+  // camera stands right of the door, so the opened leaf does not hide the lit doorway
+  vec3 ro = vec3(1.7 + uMouse.x * 0.5, 1.9 + uMouse.y * 0.3, 5.4);
+  vec3 ww = normalize(vec3(-0.1, 0.85, 0.0) - ro);
+  vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+  vec3 vv = cross(uu, ww);
+  vec3 rd = normalize(uv.x * uu + uv.y * vv + uFocal * ww);
+
+  vec2 hit = march(ro, rd);
+  vec3 col;
+  if (hit.y < 0.0) col = room(ro, rd);
+  else {
+    vec3 p = ro + rd * hit.x;
+    col = shade(ro, rd, p, normalAt(p), hit.y, 1.5 * hit.x / (uRes.y * uFocal));
+    col = mix(col, vec3(0.004, 0.006, 0.012), 1.0 - exp(-hit.x * 0.05));
+  }
+  col += haze(ro, rd, hit.x, hash(gl_FragCoord.xy + fract(t * 7.0) * 61.0));
+
+  col *= 1.2;                                                    // ACES tone map: deep blacks, soft highlights
+  col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
+  col = pow(col, vec3(0.4545));
+  vec2 q = gl_FragCoord.xy / uRes;
+  col *= 0.55 + 0.45 * pow(16.0 * q.x * q.y * (1.0 - q.x) * (1.0 - q.y), 0.18);
+  col += (hash(gl_FragCoord.xy * 1.7 + t) - 0.5) * 0.025;       // film grain
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const fail = (msg) => { if (msg) console.error(msg); document.documentElement.classList.add('no-gl'); };
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) return fail();
+
+  const shader = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const prog = gl.createProgram();
+  try {
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  } catch (e) { return fail(e); }
+  gl.useProgram(prog);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const u = (n) => gl.getUniformLocation(prog, n);
+  const uRes = u('uRes'), uTime = u('uTime'), uMouse = u('uMouse'), uShift = u('uShift'), uFocal = u('uFocal');
+
+  // Render below screen resolution: the scene is soft anyway, and a phone must not melt.
+  let scale = Math.min(window.devicePixelRatio || 1, 1.5), s = scale;
+  const resize = () => {
+    const w = innerWidth, h = innerHeight, a = w / h;
+    s = Math.min(scale, Math.sqrt(1.1e6 / (w * h)));
+    canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    // wide screens: door to the right of the text; tall screens: door above it
+    gl.uniform2f(uShift, a > 1 ? 0.26 * a : 0, a > 1 ? 0.03 : 0.17);   // door centre at ~76% of the width
+    gl.uniform1f(uFocal, a > 1 ? 1.5 : Math.min(1.5, Math.max(1.15, 2.2 * a)));
+  };
+  addEventListener('resize', resize);
+  resize();
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  if (!still) addEventListener('pointermove', (e) => {
+    mouse.tx = e.clientX / innerWidth * 2 - 1;
+    mouse.ty = 1 - e.clientY / innerHeight * 2;
+  });
+
+  const draw = (t) => {
+    mouse.x += (mouse.tx - mouse.x) * 0.04;
+    mouse.y += (mouse.ty - mouse.y) * 0.04;
+    gl.uniform1f(uTime, t);
+    gl.uniform2f(uMouse, mouse.x, mouse.y);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+
+  if (still) {
+    draw(9);
+    addEventListener('resize', () => draw(9));
+    canvas.classList.add('on');
+    return;
+  }
+
+  // Drop the resolution if the device can't keep up.
+  let start = performance.now(), last = start, slow = 0;
+  const frame = (now) => {
+    const dt = now - last; last = now;
+    slow = dt > 30 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow > 20 && s > 0.4) { scale = s * 0.8; slow = 0; resize(); }
+    draw((now - start) / 1000);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame((now) => { start = last = now; canvas.classList.add('on'); frame(now); });
+})();
+</script>
 </body>
 </html>
